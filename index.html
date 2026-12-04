@@ -1287,7 +1287,7 @@
     return fresh;
   }
 
-  function tryLoadMobileLookupFromHash() {
+function tryLoadMobileLookupFromHash() {
     const h = window.location.hash || '';
     if (!h.startsWith('#view=')) return false;
     try {
@@ -1314,76 +1314,9 @@
     return true;
   }
 
-  function initApp() {
-    const isMobileLookup = tryLoadMobileLookupFromHash();
-    if (isMobileLookup) {
-      document.getElementById('roleGateSection').style.display = 'none';
-      document.getElementById('mainWorkspace').style.display = 'none';
-      document.getElementById('desktopHeaderActions').style.display = 'none';
-      document.getElementById('roleStatusBadge').textContent = '📱 모바일 조회 전용';
-      document.getElementById('mobileViewerSection').classList.add('active');
-      renderMobileViewer();
-      return;
-    }
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        state = mergeSavedState(JSON.parse(saved));
-      } catch (e) {
-        console.error('저장 데이터 파싱 오류:', e);
-        state = getDefaultState();
-      }
-    }
-
-    SUBJECTS.forEach(sub => {
-      if (!Array.isArray(state.subjects[sub].questions) || state.subjects[sub].questions.length === 0) {
-        state.subjects[sub].questions = createDefaultQuestions(state.subjects[sub].count);
-      } else {
-        state.subjects[sub].questions.forEach(q => {
-          if (typeof q.feedback !== 'string') q.feedback = '';
-        });
-      }
-      if (typeof state.subjects[sub].perfectFeedback !== 'string') {
-        state.subjects[sub].perfectFeedback = '';
-      }
-    });
-
-    if (!Array.isArray(state.students) || state.students.length === 0) {
-      state.students = createDefaultStudents();
-    } else {
-      state.students.forEach(s => {
-        s.status = normalizeStudentStatus(s);
-        s.absentAll = (s.status === 'absentAll');
-      });
-    }
-
-    syncAllStudentScores();
-    applyActiveTabUI(state.activeTab || 'tab1');
-    updateRoleView();
-    renderAll();
-  }
-
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/"/g, '&quot;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-
-  // ==================== 모바일 조회 전용 렌더링 ====================
-  function switchMobileViewTab(mode) {
-    activeMobileTab = mode;
-    renderMobileViewer();
-  }
-
   function renderMobileViewer() {
     const container = document.getElementById('mobileViewerContent');
+    if (!container) return;
     if (mobileLookupError || !mobileLookupData) {
       container.innerHTML = `
         <div class="visual-callout amber" style="margin-bottom:0;">
@@ -1398,7 +1331,7 @@
     }
 
     container.innerHTML = `
-      <p class="card-desc">학생 이름이나 번호를 누르면 과목별 점수·등급·틀린 문항·피드백이 바로 표시됩니다.</p>
+      <p class="card-desc">학생 이름을 누르면 과목별 등급과 틀린 문항 번호가 바로 표시됩니다.</p>
       <div class="sub-tabs">
         <button class="sub-tab-btn ${activeMobileTab === 'student' ? 'active' : ''}" onclick="switchMobileViewTab('student')">학생별 조회</button>
         <button class="sub-tab-btn ${activeMobileTab === 'stats' ? 'active' : ''}" onclick="switchMobileViewTab('stats')">성취수준 통계</button>
@@ -1416,7 +1349,7 @@
     if (activeMobileTab === 'student') {
       renderMobileStudentChips();
       renderMobileSelectedStudentDetail();
-    } else {
+    } else if (typeof renderMobileStatsCards === 'function') {
       renderMobileStatsCards();
     }
   }
@@ -1438,7 +1371,7 @@
     wrap.innerHTML = list.map(s => `
       <button class="mobile-stu-btn ${selectedMobileStudentId === s.id ? 'selected' : ''}"
         onclick="selectMobileStudent('${s.id}')">
-        ${s.num}번 ${escapeHtml(s.name)}
+        ${escapeHtml(s.name)}
       </button>
     `).join('');
   }
@@ -1460,92 +1393,39 @@
     box.innerHTML = `
       <div class="mobile-detail-card">
         <div style="font-size:1.15rem; font-weight:800; margin-bottom:10px;">
-          📌 ${stu.num}번 ${escapeHtml(stu.name)}
+          📌 ${escapeHtml(stu.name)} (${stu.num}번)
         </div>
-        ${stu.subjects.map(item => {
+        ${(stu.subjects || []).map(item => {
           if (item.status === 'transferred') {
             return `
               <div class="mobile-subj-box">
-                <strong>${item.sub}</strong> : <span class="grade-badge grade-TR">전학</span>
+                <strong>${escapeHtml(item.sub)}</strong> : <span class="grade-badge grade-TR">전학</span>
               </div>
             `;
           }
           if (item.status === 'absent') {
             return `
               <div class="mobile-subj-box">
-                <strong>${item.sub}</strong> : <span class="grade-badge grade-NA">미응시</span>
+                <strong>${escapeHtml(item.sub)}</strong> : <span class="grade-badge grade-NA">미응시</span>
               </div>
             `;
           }
+          const wrongNums = Array.isArray(item.wrongNums) ? item.wrongNums : [];
+          const badgeClass = ['A', 'B', 'C', 'D'].includes(item.grade) ? `grade-${item.grade}` : 'grade-NA';
           return `
             <div class="mobile-subj-box">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <strong style="font-size:1rem;">${item.sub}</strong>
-                <span class="grade-badge grade-${item.grade}">${item.grade}등급 (${item.rate}%)</span>
+                <strong style="font-size:1rem;">${escapeHtml(item.sub)}</strong>
+                <span class="grade-badge ${badgeClass}">${escapeHtml(item.grade)}등급</span>
               </div>
-              <div style="font-size:0.95rem; font-weight:700; margin-bottom:4px;">
-                점수: ${item.score} / ${item.maxScore}점
+              <div style="font-size:0.92rem; color:${wrongNums.length > 0 ? 'var(--danger)' : 'var(--gray-700)'}; font-weight:${wrongNums.length > 0 ? '700' : '500'};">
+                틀린 문항: ${wrongNums.length > 0 ? wrongNums.map(n => `${n}번`).join(', ') : '틀린 문항 없음'}
               </div>
-              <div style="font-size:0.86rem; color:var(--danger);">
-                틀린/감점 문항: ${item.wrongSummary && item.wrongSummary.length > 0 ? escapeHtml(item.wrongSummary.join(', ')) : '없음(만점)'}
-              </div>
-              ${item.feedback ? `
-                <div class="feedback-preview-box" style="margin-top:6px;">
-                  ${escapeHtml(item.feedback)}
-                </div>
-              ` : ''}
             </div>
           `;
         }).join('')}
       </div>
     `;
-  }
-
-  function renderMobileStatsCards() {
-    const wrap = document.getElementById('mobileStatsCards');
-    if (!wrap || !mobileLookupData) return;
-    wrap.innerHTML = `
-      <div class="report-stats-wrap">
-        <table class="report-stats-table">
-          <thead>
-            <tr>
-              <th rowspan="2">응시학생수/<br/>총학생수</th>
-              <th rowspan="2">과목</th>
-              <th colspan="4">성취도별 학생수</th>
-            </tr>
-            <tr>
-              <th>A</th>
-              <th>B</th>
-              <th>C</th>
-              <th>D</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${mobileLookupData.stats.map(st => `
-              <tr>
-                <td><strong>${st.attended}/${st.enrolled}</strong></td>
-                <td><strong>${st.sub}</strong></td>
-                <td>${st.counts.A}</td>
-                <td>${st.counts.B}</td>
-                <td>${st.counts.C}</td>
-                <td>${st.counts.D}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
-  }
-
-  // ==================== 모바일 조회 링크 생성 및 복사 ====================
-  function openLookupLinkFromAny() {
-    if (!state.role) {
-      state.role = 'rep';
-      saveState();
-      updateRoleView();
-    }
-    switchTab('tab4');
-    generateAndCopyMobileLookupLink();
   }
 
   function buildMobileLookupUrl() {
@@ -1562,24 +1442,19 @@
           if (res.absent) return { sub, status: 'absent' };
           const qs = state.subjects[sub].questions;
           const items = state.scores[stu.id]?.[sub]?.items || [];
-          const wrongSummary = [];
+          const wrongNums = [];
           qs.forEach((q, idx) => {
             const earned = Number(items[idx]) || 0;
-            if (earned === 0) wrongSummary.push(`${q.num}번(0점)`);
-            else if (earned < q.points) wrongSummary.push(`${q.num}번(${earned}/${q.points}점)`);
+            if (earned < q.points) {
+              wrongNums.push(q.num);
+            }
           });
-          const entry = {
+          return {
             sub,
             status: 'ok',
-            score: res.score,
-            maxScore: res.maxScore,
-            rate: res.rate,
             grade: res.grade,
-            wrongSummary
+            wrongNums
           };
-          const fb = state.feedbackEnabled ? getStudentSubjectFeedback(stu, sub) : '';
-          if (fb) entry.feedback = fb;
-          return entry;
         })
       }))
     };
