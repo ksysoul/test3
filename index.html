@@ -656,6 +656,18 @@
       display: block;
     }
 
+    .storage-config-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .mobile-viewer-wrap {
       max-width: 680px;
       margin: 16px auto 50px;
@@ -755,7 +767,7 @@
   <div class="header-actions" id="desktopHeaderActions">
     <button onclick="openRoleGate()" title="대표 교사 모드와 일반 반 교사 모드를 다시 선택합니다">🔄 대표/비대표 선택</button>
     <button id="headerDownloadCriteriaBtn" class="btn-primary" onclick="downloadCriteriaJSON()" style="display:none;" title="다른 반 선생님들께 공유할 기준 파일(.json)을 내려받습니다">📤 기준 설정 다운로드</button>
-    <button class="btn-success" onclick="openLookupLinkFromAny()" title="스마트폰에서 성적과 통계를 바로 볼 수 있는 링크를 복사합니다">🔗 모바일 조회 링크 복사</button>
+    <button class="btn-success" onclick="openLookupLinkFromAny()" title="스마트폰에서 성적과 통계를 바로 볼 수 있는 짧은 링크를 생성·복사합니다">🔗 모바일 조회 링크 복사</button>
     <button onclick="exportBackupJSON()" title="설정·명단·채점 내역을 파일로 저장해 둡니다">💾 전체 백업</button>
     <button onclick="document.getElementById('backupFileInput').click()" title="이전에 저장한 전체 백업(.json) 파일을 불러옵니다">📂 백업 불러오기</button>
     <input type="file" id="backupFileInput" class="file-input-hidden" accept=".json" onchange="importBackupJSON(event)" />
@@ -1070,7 +1082,7 @@
     <div class="visual-callout">
       <span class="callout-tag">4단계 · 결과·통계·추출</span>
       <div>
-        <div class="callout-text">성취수준 통계 표/엑셀, 메일머지용 엑셀, 모바일 조회 링크를 바로 확인하고 내려받을 수 있습니다.</div>
+        <div class="callout-text">성취수준 통계 표/엑셀, 메일머지용 엑셀, 짧은 모바일 조회 링크를 바로 확인하고 내려받을 수 있습니다.</div>
         <div class="callout-sub">메일머지 엑셀은 <strong>등급 쭉 → 피드백 쭉 → 성취율 쭉 → 점수 쭉</strong> 순으로 정렬됩니다.</div>
       </div>
     </div>
@@ -1080,14 +1092,22 @@
       <ul>
         <li><strong>메일머지용 엑셀</strong>: 등급만 복사해 쓰기 편하도록 등급 열을 앞에 쭉 모으고, 피드백·성취율·점수 순으로 배치했습니다.</li>
         <li><strong>성취수준 통계</strong>: 전학 학생을 뺀 총학생수 기준으로 과목별 <strong>응시학생수/총학생수</strong>와 <strong>A·B·C·D</strong> 인원을 보여줍니다.</li>
-        <li><strong>모바일 조회 링크</strong>: 웹 주소(<code>https://...</code>)에서 링크를 복사해 폰에서 열면 학생 이름을 눌러 과목별 등급과 틀린 문항 번호를 바로 볼 수 있습니다.</li>
+        <li><strong>짧은 모바일 조회 링크</strong>: 각자 저장소 주소를 한 번 저장해 두면 요약 데이터를 올리고 짧은 코드 링크를 만들어 주므로 폰에서 잘릴 걱정 없이 열 수 있습니다.</li>
       </ul>
     </details>
 
     <div class="card">
       <div class="card-header">
-        <h2>4-1. 메일머지용 · 성취수준 통계 엑셀 추출 &amp; 모바일 조회 링크</h2>
+        <h2>4-1. 메일머지용 · 성취수준 통계 엑셀 추출 &amp; 짧은 모바일 조회 링크</h2>
       </div>
+
+      <div class="storage-config-box" style="margin-bottom:12px;">
+        <strong style="font-size:0.88rem;">☁️ 내 저장소 주소 (Firebase Realtime Database 등):</strong>
+        <input type="text" id="shareStorageUrlInput" placeholder="예: https://내프로젝트-default-rtdb.firebaseio.com" style="flex:1; min-width:240px;" />
+        <button class="btn-sm btn-primary" onclick="saveShareStorageUrl()">💾 저장소 주소 저장</button>
+        <span id="shareStorageStatus" class="helper-text"></span>
+      </div>
+
       <div class="toolbar">
         <div class="toolbar-group">
           <strong>메일머지 열 순서:</strong>
@@ -1109,9 +1129,9 @@
       <div id="lookupLinkBox" class="lookup-link-box">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
           <div>
-            <strong style="font-size:0.96rem;">📱 모바일 조회용 링크가 생성되었습니다</strong>
+            <strong style="font-size:0.96rem;">📱 짧은 모바일 조회 링크가 생성되었습니다</strong>
             <div class="helper-text" style="margin-top:2px;">
-              스마트폰에서도 열리도록 <code>https://</code> 웹 주소에서 생성된 링크를 메신저 등에 붙여넣어 열어보세요.
+              스마트폰에서도 열리도록 <code>https://</code> 웹 주소에서 생성된 짧은 링크를 메신저 등에 붙여넣어 열어보세요.
             </div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -1184,6 +1204,7 @@
 <script>
   const SUBJECTS = ['국어', '수학', '사회', '과학', '영어'];
   const STORAGE_KEY = 'summative_eval_app_v7';
+  const SHARE_DB_STORAGE_KEY = 'summative_share_db_url_v1';
 
   function getDefaultState() {
     return {
@@ -1209,9 +1230,38 @@
   let state = getDefaultState();
   let mobileLookupData = null;
   let mobileLookupError = false;
+  let mobileLookupErrorMsg = '';
   let selectedMobileStudentId = null;
   let activeMobileTab = 'student';
   let latestLookupUrl = '';
+
+  function getSavedShareDbUrl() {
+    return (localStorage.getItem(SHARE_DB_STORAGE_KEY) || '').trim().replace(/\/+$/, '');
+  }
+
+  function saveShareStorageUrl() {
+    const input = document.getElementById('shareStorageUrlInput');
+    const raw = (input ? input.value : '').trim().replace(/\/+$/, '');
+    if (!raw || !/^https?:\/\//i.test(raw)) {
+      alert('올바른 저장소 주소(https://...)를 입력해 주세요.');
+      return;
+    }
+    localStorage.setItem(SHARE_DB_STORAGE_KEY, raw);
+    renderShareDbStatus();
+    alert('저장소 주소가 저장되었습니다.');
+  }
+
+  function renderShareDbStatus() {
+    const input = document.getElementById('shareStorageUrlInput');
+    const status = document.getElementById('shareStorageStatus');
+    const saved = getSavedShareDbUrl();
+    if (input && !input.value && saved) {
+      input.value = saved;
+    }
+    if (status) {
+      status.textContent = saved ? '✅ 저장됨' : '⚠ 저장소 주소를 먼저 저장해 주세요';
+    }
+  }
 
   function normalizeStudentStatus(stu) {
     if (stu.status === 'transferred' || stu.status === 'absentAll' || stu.status === 'active') {
@@ -1280,37 +1330,62 @@
     return fresh;
   }
 
-  function tryLoadMobileLookupFromHash() {
+  function parseShareHash() {
     const h = window.location.hash || '';
-    if (!h.startsWith('#view=')) return false;
-    try {
-      const encoded = decodeURIComponent(h.slice(6));
-      const binStr = atob(encoded);
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) {
-        bytes[i] = binStr.charCodeAt(i);
+    const match = h.match(/#c=([A-Za-z0-9_-]+)(?:&db=(.+))?$/);
+    if (!match) return null;
+    const code = match[1];
+    let dbUrl = '';
+    if (match[2]) {
+      try {
+        dbUrl = decodeURIComponent(match[2]).replace(/\/+$/, '');
+      } catch (_) {
+        dbUrl = '';
       }
-      const jsonStr = new TextDecoder().decode(bytes);
-      const parsed = JSON.parse(jsonStr);
+    }
+    if (!dbUrl) {
+      dbUrl = getSavedShareDbUrl();
+    }
+    return { code, dbUrl };
+  }
+
+  async function tryLoadMobileLookupFromHash() {
+    const shareInfo = parseShareHash();
+    if (!shareInfo) return false;
+
+    if (!shareInfo.dbUrl) {
+      mobileLookupError = true;
+      mobileLookupErrorMsg = '저장소 주소 정보를 찾을 수 없습니다. 링크를 다시 생성해 주세요.';
+      return true;
+    }
+
+    try {
+      const endpoint = `${shareInfo.dbUrl}/mobile_shares/${encodeURIComponent(shareInfo.code)}.json`;
+      const res = await fetch(endpoint, { method: 'GET' });
+      if (!res.ok) {
+        throw new Error(`저장소 응답 오류 (${res.status})`);
+      }
+      const parsed = await res.json();
       if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.stats)) {
         mobileLookupData = parsed;
         mobileLookupError = false;
+        mobileLookupErrorMsg = '';
         if (parsed.students.length > 0) {
           selectedMobileStudentId = parsed.students[0].id;
         }
         return true;
       }
+      throw new Error('조회 데이터 형식이 올바르지 않습니다.');
     } catch (err) {
-      console.error('모바일 조회 데이터 디코딩 실패:', err);
+      console.error('모바일 공유 데이터 조회 실패:', err);
+      mobileLookupError = true;
+      mobileLookupErrorMsg = err.message || '조회 데이터를 불러오지 못했습니다.';
+      return true;
     }
-    mobileLookupError = true;
-    return true;
   }
-function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }
-  function initApp() {
-    const isMobileLookup = tryLoadMobileLookupFromHash();
+
+  async function initApp() {
+    const isMobileLookup = await tryLoadMobileLookupFromHash();
     if (isMobileLookup) {
       document.getElementById('roleGateSection').style.display = 'none';
       document.getElementById('mainWorkspace').style.display = 'none';
@@ -1385,8 +1460,8 @@ function saveState() {
         <div class="visual-callout amber" style="margin-bottom:0;">
           <span class="callout-tag">⚠ 링크 확인 필요</span>
           <div>
-            <div class="callout-text">모바일 조회 데이터가 누락되었거나 링크가 중간에 잘렸습니다.</div>
-            <div class="callout-sub">PC의 웹 주소(<code>https://...</code>)에서 <strong>모바일 조회 링크 생성·복사</strong>를 다시 눌러 공유해 주세요.</div>
+            <div class="callout-text">모바일 조회 데이터를 불러오지 못했습니다.</div>
+            <div class="callout-sub">${escapeHtml(mobileLookupErrorMsg || '링크가 만료되었거나 잘못되었습니다. PC 웹 주소(https://...)에서 링크를 다시 생성해 주세요.')}</div>
           </div>
         </div>
       `;
@@ -1527,7 +1602,7 @@ function saveState() {
     `;
   }
 
-  // ==================== 모바일 조회 링크 생성 및 복사 ====================
+  // ==================== 짧은 코드 링크 생성 및 복사 ====================
   function openLookupLinkFromAny() {
     if (!state.role) {
       state.role = 'rep';
@@ -1538,10 +1613,28 @@ function saveState() {
     generateAndCopyMobileLookupLink();
   }
 
-  function buildMobileLookupUrl() {
+  function generateShortCode(len = 6) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    let code = '';
+    for (let i = 0; i < len; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  }
+
+  function buildMobileSharePayload() {
     const enabled = getEnabledSubjects();
-    const payload = {
-      stats: enabled.map(sub => computeSubjectStats(sub)),
+    return {
+      createdAt: new Date().toISOString(),
+      stats: enabled.map(sub => {
+        const st = computeSubjectStats(sub);
+        return {
+          sub: st.sub,
+          attended: st.attended,
+          enrolled: st.enrolled,
+          counts: st.counts
+        };
+      }),
       students: state.students.map(stu => ({
         id: stu.id,
         num: stu.num,
@@ -1568,34 +1661,55 @@ function saveState() {
         })
       }))
     };
-    const jsonStr = JSON.stringify(payload);
-    const bytes = new TextEncoder().encode(jsonStr);
-    let binStr = '';
-    for (let i = 0; i < bytes.length; i++) {
-      binStr += String.fromCharCode(bytes[i]);
-    }
-    const b64 = btoa(binStr);
-    const baseUrl = window.location.href.split('#')[0];
-    return `${baseUrl}#view=${encodeURIComponent(b64)}`;
   }
 
-  function generateAndCopyMobileLookupLink() {
+  async function generateAndCopyMobileLookupLink() {
     if (window.location.protocol === 'file:') {
       alert('현재 로컬 파일(file://)로 열려 있습니다. 스마트폰에서도 링크가 열리도록 GitHub Pages 등 웹 주소(https://)에서 링크를 생성해 주세요.');
     }
-    latestLookupUrl = buildMobileLookupUrl();
-    const box = document.getElementById('lookupLinkBox');
-    box.classList.add('active');
-    document.getElementById('directLookupLink').href = latestLookupUrl;
-    copyLookupUrl();
+
+    const inputEl = document.getElementById('shareStorageUrlInput');
+    const typedUrl = (inputEl ? inputEl.value : '').trim().replace(/\/+$/, '');
+    const dbUrl = typedUrl || getSavedShareDbUrl();
+
+    if (!dbUrl || !/^https?:\/\//i.test(dbUrl)) {
+      alert('먼저 [내 저장소 주소]를 입력하고 [저장소 주소 저장]을 눌러 주세요.');
+      if (inputEl) inputEl.focus();
+      return;
+    }
+    localStorage.setItem(SHARE_DB_STORAGE_KEY, dbUrl);
+    renderShareDbStatus();
+
+    const code = generateShortCode(6);
+    const payload = buildMobileSharePayload();
+
+    try {
+      const targetUrl = `${dbUrl}/mobile_shares/${encodeURIComponent(code)}.json`;
+      const resp = await fetch(targetUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) {
+        throw new Error(`저장소 저장 실패 (${resp.status})`);
+      }
+
+      const baseUrl = window.location.href.split('#')[0];
+      latestLookupUrl = `${baseUrl}#c=${code}&db=${encodeURIComponent(dbUrl)}`;
+
+      const box = document.getElementById('lookupLinkBox');
+      box.classList.add('active');
+      document.getElementById('directLookupLink').href = latestLookupUrl;
+      copyLookupUrl();
+    } catch (err) {
+      alert('모바일 조회 링크 생성 실패: ' + err.message + '\n저장소 주소와 쓰기 권한 규칙을 확인해 주세요.');
+    }
   }
 
   function copyLookupUrl() {
-    if (!latestLookupUrl) {
-      latestLookupUrl = buildMobileLookupUrl();
-    }
+    if (!latestLookupUrl) return;
     navigator.clipboard?.writeText(latestLookupUrl).then(() => {
-      alert('모바일 조회용 링크가 복사되었습니다! 스마트폰 메신저나 브라우저에 붙여넣어 열어보세요.');
+      alert('짧은 모바일 조회 링크가 복사되었습니다! 스마트폰 메신저나 브라우저에 붙여넣어 열어보세요.');
     }).catch(() => {
       prompt('아래 링크를 복사해 주세요:', latestLookupUrl);
     });
@@ -2624,6 +2738,7 @@ function saveState() {
   }
 
   function renderStep4() {
+    renderShareDbStatus();
     const enabled = getEnabledSubjects();
     document.getElementById('mmFeedbackBadge').style.display = state.feedbackEnabled ? 'inline-flex' : 'none';
 
