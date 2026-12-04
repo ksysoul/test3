@@ -763,18 +763,16 @@
   </div>
 </header>
 
-<!-- 모바일 조회 링크 접속 시 전용 조회 화면 -->
 <section id="mobileViewerSection" class="mobile-viewer-wrap">
   <div class="card">
     <div class="card-header">
-      <h2>📱 모바일 성적·오답·통계 조회</h2>
+      <h2>📱 모바일 등급·오답·통계 조회</h2>
       <span class="maker-badge">만든 사람 : 은두리</span>
     </div>
     <div id="mobileViewerContent"></div>
   </div>
 </section>
 
-<!-- 첫 진입 대표 여부 선택 화면 -->
 <section id="roleGateSection" class="role-gate-wrap">
   <div class="card">
     <div class="card-header">
@@ -833,7 +831,6 @@
   </div>
 </section>
 
-<!-- 메인 4단계 작업 화면 -->
 <div class="container" id="mainWorkspace" style="display:none;">
   <nav class="tabs">
     <button class="tab-btn active" data-tab="tab1" onclick="switchTab('tab1')">1단계. 과목 · 기준 · 문항정보표 · 피드백</button>
@@ -842,7 +839,6 @@
     <button class="tab-btn" data-tab="tab4" onclick="switchTab('tab4')">4단계. 종합 결과 · 통계 · 엑셀 · 조회링크</button>
   </nav>
 
-  <!-- 1단계 -->
   <section id="tab1" class="tab-panel active">
     <div class="visual-callout">
       <span class="callout-tag">1단계 · 평가 설계</span>
@@ -972,7 +968,6 @@
     </div>
   </section>
 
-  <!-- 2단계 -->
   <section id="tab2" class="tab-panel">
     <div class="visual-callout amber">
       <span class="callout-tag">2단계 · 학생 명단 넣기</span>
@@ -1025,7 +1020,6 @@
     </div>
   </section>
 
-  <!-- 3단계 -->
   <section id="tab3" class="tab-panel">
     <div class="visual-callout">
       <span class="callout-tag">3단계 · 채점 입력</span>
@@ -1072,7 +1066,6 @@
     </div>
   </section>
 
-  <!-- 4단계 -->
   <section id="tab4" class="tab-panel">
     <div class="visual-callout">
       <span class="callout-tag">4단계 · 결과·통계·추출</span>
@@ -1087,7 +1080,7 @@
       <ul>
         <li><strong>메일머지용 엑셀</strong>: 등급만 복사해 쓰기 편하도록 등급 열을 앞에 쭉 모으고, 피드백·성취율·점수 순으로 배치했습니다.</li>
         <li><strong>성취수준 통계</strong>: 전학 학생을 뺀 총학생수 기준으로 과목별 <strong>응시학생수/총학생수</strong>와 <strong>A·B·C·D</strong> 인원을 보여줍니다.</li>
-        <li><strong>모바일 조회 링크</strong>: 웹 주소(`https://...`)에서 링크를 복사해 폰에서 열면 학생 이름을 눌러 점수·틀린 문항·피드백을 바로 볼 수 있습니다.</li>
+        <li><strong>모바일 조회 링크</strong>: 웹 주소(<code>https://...</code>)에서 링크를 복사해 폰에서 열면 학생 이름을 눌러 과목별 등급과 틀린 문항 번호를 바로 볼 수 있습니다.</li>
       </ul>
     </details>
 
@@ -1287,7 +1280,7 @@
     return fresh;
   }
 
-function tryLoadMobileLookupFromHash() {
+  function tryLoadMobileLookupFromHash() {
     const h = window.location.hash || '';
     if (!h.startsWith('#view=')) return false;
     try {
@@ -1312,6 +1305,74 @@ function tryLoadMobileLookupFromHash() {
     }
     mobileLookupError = true;
     return true;
+  }
+
+  function initApp() {
+    const isMobileLookup = tryLoadMobileLookupFromHash();
+    if (isMobileLookup) {
+      document.getElementById('roleGateSection').style.display = 'none';
+      document.getElementById('mainWorkspace').style.display = 'none';
+      document.getElementById('desktopHeaderActions').style.display = 'none';
+      document.getElementById('roleStatusBadge').textContent = '📱 모바일 조회 전용';
+      document.getElementById('mobileViewerSection').classList.add('active');
+      renderMobileViewer();
+      return;
+    }
+
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        state = mergeSavedState(JSON.parse(saved));
+      } catch (e) {
+        console.error('저장 데이터 파싱 오류:', e);
+        state = getDefaultState();
+      }
+    }
+
+    SUBJECTS.forEach(sub => {
+      if (!Array.isArray(state.subjects[sub].questions) || state.subjects[sub].questions.length === 0) {
+        state.subjects[sub].questions = createDefaultQuestions(state.subjects[sub].count);
+      } else {
+        state.subjects[sub].questions.forEach(q => {
+          if (typeof q.feedback !== 'string') q.feedback = '';
+        });
+      }
+      if (typeof state.subjects[sub].perfectFeedback !== 'string') {
+        state.subjects[sub].perfectFeedback = '';
+      }
+    });
+
+    if (!Array.isArray(state.students) || state.students.length === 0) {
+      state.students = createDefaultStudents();
+    } else {
+      state.students.forEach(s => {
+        s.status = normalizeStudentStatus(s);
+        s.absentAll = (s.status === 'absentAll');
+      });
+    }
+
+    syncAllStudentScores();
+    applyActiveTabUI(state.activeTab || 'tab1');
+    updateRoleView();
+    renderAll();
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // ==================== 모바일 조회 전용 렌더링 ====================
+  function switchMobileViewTab(mode) {
+    activeMobileTab = mode;
+    renderMobileViewer();
   }
 
   function renderMobileViewer() {
@@ -1349,7 +1410,7 @@ function tryLoadMobileLookupFromHash() {
     if (activeMobileTab === 'student') {
       renderMobileStudentChips();
       renderMobileSelectedStudentDetail();
-    } else if (typeof renderMobileStatsCards === 'function') {
+    } else {
       renderMobileStatsCards();
     }
   }
@@ -1393,7 +1454,7 @@ function tryLoadMobileLookupFromHash() {
     box.innerHTML = `
       <div class="mobile-detail-card">
         <div style="font-size:1.15rem; font-weight:800; margin-bottom:10px;">
-          📌 ${escapeHtml(stu.name)} (${stu.num}번)
+          📌 ${escapeHtml(stu.name)}
         </div>
         ${(stu.subjects || []).map(item => {
           if (item.status === 'transferred') {
@@ -1426,6 +1487,53 @@ function tryLoadMobileLookupFromHash() {
         }).join('')}
       </div>
     `;
+  }
+
+  function renderMobileStatsCards() {
+    const wrap = document.getElementById('mobileStatsCards');
+    if (!wrap || !mobileLookupData) return;
+    wrap.innerHTML = `
+      <div class="report-stats-wrap">
+        <table class="report-stats-table">
+          <thead>
+            <tr>
+              <th rowspan="2">응시학생수/<br/>총학생수</th>
+              <th rowspan="2">과목</th>
+              <th colspan="4">성취도별 학생수</th>
+            </tr>
+            <tr>
+              <th>A</th>
+              <th>B</th>
+              <th>C</th>
+              <th>D</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${mobileLookupData.stats.map(st => `
+              <tr>
+                <td><strong>${st.attended}/${st.enrolled}</strong></td>
+                <td><strong>${st.sub}</strong></td>
+                <td>${st.counts.A}</td>
+                <td>${st.counts.B}</td>
+                <td>${st.counts.C}</td>
+                <td>${st.counts.D}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // ==================== 모바일 조회 링크 생성 및 복사 ====================
+  function openLookupLinkFromAny() {
+    if (!state.role) {
+      state.role = 'rep';
+      saveState();
+      updateRoleView();
+    }
+    switchTab('tab4');
+    generateAndCopyMobileLookupLink();
   }
 
   function buildMobileLookupUrl() {
